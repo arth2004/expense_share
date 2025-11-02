@@ -1,0 +1,54 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  // url      = env("DATABASE_URL")
+  url      = "postgresql://postgres:admin@localhost:5432/expense_splitter?schema=public"
+}
+
+model User {
+  id            Int       @id @default(autoincrement())
+  name          String
+  email         String    @unique
+  password      String
+  groups        Group[]   @relation("GroupMembers")
+  createdGroups Group[]   @relation("GroupCreator") // groups user has created
+  expenses      Expense[]
+  expenseShare  ExpenseShare[]
+  createdAt     DateTime  @default(now())
+}
+
+model Group {
+  id        Int       @id @default(autoincrement())
+  name      String
+  createdBy Int
+  members   User[]    @relation("GroupMembers")
+  creator   User      @relation("GroupCreator", fields: [createdBy], references: [id]) // one creator
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  expenses  Expense[]
+}
+
+model Expense {
+  id          Int      @id @default(autoincrement())
+  description String
+  amount      Float
+  paidById    Int
+  paidBy      User     @relation(fields: [paidById], references: [id])
+  groupId     Int
+  group       Group    @relation(fields: [groupId], references: [id])
+  shares      ExpenseShare[]
+  createdAt   DateTime @default(now())
+}
+
+model ExpenseShare {
+  id         Int     @id @default(autoincrement())
+  expenseId  Int
+  userId     Int
+  amountOwed Float
+  expense    Expense @relation(fields: [expenseId], references: [id])
+  user       User    @relation(fields: [userId], references: [id])
+}
